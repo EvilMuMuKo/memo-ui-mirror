@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memo UI Mirror — synthetic prototype</title>
+<meta name="description" content="Memo prototype UI mirror with synthetic data only. Not a functional build.">
+<style>
+:root{
+  --paper:#f1e4c9; --paper2:#fbf3df; --paper3:#e1c99e; --paper4:#c9a66f;
+  --ink:#3d3126; --ink-soft:rgba(61,49,38,.64); --moss:#68754e; --moss2:#91a06c;
+  --rust:#a55a35; --rust2:#cf8051; --water:#8fb6bd; --water2:#c5dcdb;
+  --cream:#fff8e9; --shadow:rgba(53,38,21,.28); --gel:rgba(255,248,232,.72);
+  --accent:#a55a35;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#d8ceb8;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink)}
+body:before{content:"";position:fixed;inset:0;background:url('assets/texture-paper.png'),linear-gradient(135deg,#d8ceb8,#bfc8ad 58%,#d7c29b);opacity:.72;pointer-events:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+img{display:block;max-width:100%}
+#mirror{position:relative;width:min(100vw,430px);height:100dvh;margin:0 auto;background:var(--paper);overflow:hidden;box-shadow:0 0 0 1px rgba(61,49,38,.15),0 24px 80px rgba(36,27,17,.42)}
+#mirror:after{content:"";position:absolute;inset:0;background:url('assets/texture-paper.png');opacity:.13;mix-blend-mode:multiply;pointer-events:none;z-index:80}
+.screen{position:absolute;inset:0;opacity:0;pointer-events:none;transform:scale(1.012);transition:opacity .22s ease,transform .22s ease;overflow:hidden}
+.screen.active{opacity:1;pointer-events:auto;transform:scale(1)}
+.prototype-tag{position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;padding:5px 8px;border-radius:9px;background:rgba(255,248,232,.72);box-shadow:inset 0 1px rgba(255,255,255,.65),0 3px 8px rgba(61,49,38,.13);font-size:10px;font-weight:700;color:rgba(61,49,38,.62);backdrop-filter:blur(10px)}
+.paper-card{position:relative;border-radius:22px;background:linear-gradient(145deg,rgba(255,249,235,.91),rgba(239,222,188,.86));box-shadow:inset 0 1px rgba(255,255,255,.82),inset 0 -1px rgba(151,105,57,.12),0 8px 20px rgba(65,45,24,.18);border:1px solid rgba(112,91,56,.17)}
+.paper-card:before{content:"";position:absolute;inset:7px;border:1.5px dashed rgba(111,91,59,.27);border-radius:16px;pointer-events:none}
+.paper-card:after{content:"";position:absolute;inset:0;border-radius:inherit;background:url('assets/texture-knit.png');opacity:.12;mix-blend-mode:multiply;pointer-events:none}
+.portal{position:absolute;right:16px;z-index:24;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,rgba(255,250,235,.84),rgba(230,209,169,.72));box-shadow:inset 0 1px rgba(255,255,255,.9),0 6px 14px rgba(47,37,25,.24);border:1px solid rgba(104,117,78,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:800;backdrop-filter:blur(10px);transition:transform .24s cubic-bezier(.2,1.55,.35,1)}
+.portal:active{transform:scale(.91) rotate(-2deg)}
+.portal svg{width:24px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.portal.small{width:51px;height:51px;border-radius:16px;font-size:10px}
+.portal.me{top:calc(74px + env(safe-area-inset-top))}
+.portal.second{top:calc(140px + env(safe-area-inset-top))}
+.portal.third{top:calc(204px + env(safe-area-inset-top))}
+.icon-map path:first-child{fill:rgba(201,166,111,.24)}
+h1,h2,h3,p{margin:0}
+/* Yard */
+#yard{background:#c79c63}
+.yard-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.96) contrast(.98)}
+.yard-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,transparent 36%,rgba(77,47,23,.16) 100%),linear-gradient(rgba(255,231,180,.08),rgba(73,42,19,.15));pointer-events:none}
+.object-label{position:absolute;z-index:14;min-width:70px;padding:9px 12px 8px;border-radius:8px;color:#fff5dc;text-shadow:0 1px 1px rgba(0,0,0,.28);font-weight:900;font-size:13px;background:linear-gradient(180deg,#805026,#5c3519);box-shadow:inset 0 1px rgba(255,239,195,.28),inset 0 -2px rgba(28,13,5,.22),0 4px 9px rgba(48,27,12,.28);border:1px solid rgba(255,241,202,.44);transition:transform .22s cubic-bezier(.2,1.5,.35,1)}
+.object-label:before{content:"";position:absolute;left:50%;top:-10px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#3e2c1d;box-shadow:0 5px 0 -1px #3e2c1d}
+.object-label:active{transform:scale(.92) rotate(-3deg)}
+.object-label.collection{left:9%;top:31%}
+.object-label.world{left:28%;top:48%}
+.object-label.home{right:10%;top:32%}
+.yard-companion{position:absolute;z-index:11;left:50%;bottom:12%;width:43%;max-width:190px;filter:drop-shadow(0 8px 7px rgba(55,31,14,.28));transform:translateX(-50%);animation:companionBreath 4.6s ease-in-out infinite}
+.mailbox{position:absolute;z-index:15;right:4.5%;top:47%;width:80px;padding:9px 8px 8px;border-radius:17px;background:rgba(255,248,230,.82);box-shadow:inset 0 1px rgba(255,255,255,.75),0 5px 12px rgba(48,31,17,.22);border:1px solid rgba(113,78,42,.22)}
+.mailbox-slot{height:30px;border-radius:9px;background:linear-gradient(180deg,#d7b47c,#9d6a38);box-shadow:inset 0 2px 4px rgba(53,27,10,.28);display:flex;align-items:center;justify-content:center;color:#fff1d2;font-weight:900;font-size:11px}
+.mailbox-badge{position:absolute;right:-5px;top:-7px;width:23px;height:23px;border-radius:50%;background:var(--rust);color:#fff4dd;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;box-shadow:0 3px 7px rgba(72,34,16,.3)}
+.mailbox p{margin-top:5px;text-align:center;font-size:10px;font-weight:800;color:rgba(61,49,38,.7)}
+.yard-note{position:absolute;z-index:12;left:18px;bottom:calc(82px + env(safe-area-inset-bottom));width:170px;padding:13px 14px;font-size:12px;line-height:1.45;color:rgba(61,49,38,.76)}
+/* Home */
+#home{background:#dac49f}
+.nest-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.95) contrast(.97)}
+.home-shade{position:absolute;inset:0;background:linear-gradient(rgba(255,234,190,.05),rgba(59,38,19,.22)),radial-gradient(circle at 55% 40%,transparent 42%,rgba(44,26,14,.24));pointer-events:none}
+.home-companion{position:absolute;left:50%;bottom:16%;width:39%;max-width:165px;transform:translateX(-50%);filter:drop-shadow(0 7px 7px rgba(45,27,12,.28));animation:companionBreath 4.8s ease-in-out infinite}
+.memory-wall{position:absolute;left:6%;top:22%;width:38%;display:grid;grid-template-columns:repeat(2,1fr);gap:9px;z-index:13}
+.wall-card{aspect-ratio:1/1.15;border-radius:9px;background:linear-gradient(145deg,#fff5df,#dfc391);box-shadow:0 4px 7px rgba(48,29,13,.22);border:1px solid rgba(99,72,38,.18);padding:8px;transform:rotate(-2deg);transition:transform .2s ease}
+.wall-card:nth-child(2){transform:rotate(2.5deg)}
+.wall-card:nth-child(3){transform:rotate(-4deg)}
+.wall-card:active{transform:scale(.94)}
+.wall-image{height:62%;border-radius:6px;background:linear-gradient(135deg,#b7d1cd,#d2a46b 54%,#7c8a5a);box-shadow:inset 0 0 0 1px rgba(70,45,22,.12)}
+.wall-card span{display:block;margin-top:6px;font-size:9px;font-weight:800;color:rgba(61,49,38,.64)}
+.souvenir-shelf{position:absolute;right:7%;bottom:23%;z-index:13;width:35%;padding:13px 12px 11px;display:flex;justify-content:space-around;align-items:flex-end;transform:rotate(1deg)}
+.souvenir{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#d8aa6a,#8f5d33);box-shadow:inset 0 2px rgba(255,239,203,.3),0 3px 5px rgba(53,31,12,.26);position:relative}
+.souvenir:after{content:"";position:absolute;inset:9px;border-radius:50%;background:rgba(255,240,205,.35)}
+.souvenir:nth-child(2){height:42px;background:linear-gradient(145deg,#a9b56e,#5f7341)}
+.souvenir:nth-child(3){height:27px;background:linear-gradient(145deg,#c9897d,#824939)}
+.home-caption{position:absolute;left:18px;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:14;padding:13px 15px;font-size:12px;line-height:1.45;color:rgba(61,49,38,.76)}
+/* World */
+#world{background:var(--paper)}
+.map-title{position:absolute;z-index:25;left:22px;top:calc(28px + env(safe-area-inset-top));width:220px;padding:15px 18px 14px;transform:rotate(-.5deg)}
+.map-title h1{font-size:28px;line-height:1.05;font-weight:900;letter-spacing:.02em}
+.map-title p{margin-top:5px;font-size:12px;font-weight:700;color:rgba(61,49,38,.64)}
+#mapViewport{position:absolute;inset:0;overflow:hidden;touch-action:none;background:linear-gradient(135deg,#f3e7cf,#e8d5ad)}
+#mapInner{position:absolute;left:0;top:0;width:760px;height:760px;transform-origin:0 0;will-change:transform}
+#mapArt{position:absolute;inset:0;width:760px;height:760px}
+.map-pin{position:absolute;z-index:8;padding:0;filter:drop-shadow(0 4px 5px rgba(57,40,22,.25));transition:opacity .22s ease,transform .24s cubic-bezier(.2,1.5,.35,1)}
+.map-pin:active{transform:scale(.9) rotate(-3deg)!important}
+.cluster-card{width:78px;border-radius:16px;padding:5px 5px 7px;background:linear-gradient(145deg,#fff7e5,#e2c99b);border:1px solid rgba(91,68,36,.18);box-shadow:inset 0 1px rgba(255,255,255,.78)}
+.cluster-cover{height:55px;border-radius:11px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(66,43,20,.15);position:relative;overflow:hidden}
+.cluster-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,248,230,.16),transparent 50%),url('assets/texture-paper.png');opacity:.5;mix-blend-mode:multiply}
+.cluster-card strong{display:block;margin-top:5px;font-size:10px;line-height:1.1}
+.cluster-card span{font-size:9px;color:rgba(61,49,38,.58);font-weight:800}
+.place-card{width:66px;border-radius:14px;padding:7px;background:linear-gradient(145deg,#fff7e5,#e6cda0);border:1px solid rgba(91,68,36,.18);text-align:center}
+.paper-icon{width:26px;height:31px;margin:0 auto 4px;border-radius:5px;background:linear-gradient(180deg,#fff8e8,#dcc491);box-shadow:inset 0 0 0 1px rgba(83,61,33,.2);position:relative}
+.paper-icon:before{content:"";position:absolute;left:6px;right:6px;top:8px;height:2px;background:rgba(88,70,45,.32);box-shadow:0 6px rgba(88,70,45,.22),0 12px rgba(88,70,45,.18)}
+.place-card strong{font-size:10px;line-height:1.15;display:block}
+.scale-layer{position:absolute;z-index:7;pointer-events:none;font-weight:900;color:rgba(70,54,34,.24);letter-spacing:.03em}
+.scale-layer.country{font-size:48px}.scale-layer.region{font-size:32px}.scale-layer.city{font-size:22px}
+#routeActor{position:absolute;z-index:10;width:42px;margin-left:-21px;margin-top:-38px;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(57,34,15,.28));transition:opacity .2s}
+#zoomHint{position:absolute;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:19;padding:7px 11px;border-radius:999px;background:rgba(255,248,232,.62);box-shadow:inset 0 1px rgba(255,255,255,.65),0 4px 10px rgba(61,49,38,.14);font-size:10px;font-weight:800;color:rgba(61,49,38,.61);backdrop-filter:blur(8px);white-space:nowrap}
+.control-cluster{position:absolute;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.control-toggle{width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,rgba(255,250,236,.92),rgba(219,190,139,.72));box-shadow:inset 0 2px rgba(255,255,255,.85),inset 0 -3px rgba(117,80,41,.12),0 8px 17px rgba(61,43,25,.25);border:1px solid rgba(104,117,78,.28);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(12px);transition:transform .32s cubic-bezier(.2,1.65,.34,1),border-radius .32s ease}
+.control-toggle svg{width:27px;height:27px;stroke:var(--ink);stroke-width:2.1;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.75;transition:transform .32s cubic-bezier(.2,1.7,.34,1)}
+.control-toggle.active{transform:scale(.94,1.04) rotate(-5deg);border-radius:43% 57% 51% 49%/48% 45% 55% 52%}
+.control-toggle.active svg{transform:rotate(90deg) scale(.92)}
+.control-panel{width:186px;padding:13px 14px 12px;transform-origin:18px calc(100% - 18px);transform:scale(.78) translateY(16px) rotate(-2deg);opacity:0;pointer-events:none;transition:transform .34s cubic-bezier(.2,1.55,.35,1),opacity .2s ease}
+.control-panel.open{transform:scale(1) translateY(0) rotate(-.5deg);opacity:1;pointer-events:auto}
+.control-panel h3{font-size:13px;margin-bottom:9px}
+.control-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed rgba(91,68,36,.2);font-size:12px;font-weight:800;color:rgba(61,49,38,.73)}
+.control-pill{min-width:70px;padding:5px 10px;border-radius:999px;background:rgba(255,251,239,.67);box-shadow:inset 0 1px rgba(255,255,255,.8),0 2px 5px rgba(61,43,25,.12);border:1px solid rgba(104,117,78,.22);font-size:11px;font-weight:900;color:var(--rust)}
+.zoom-buttons{display:flex;gap:7px}
+.zoom-buttons button{width:30px;height:28px;border-radius:10px;background:rgba(255,251,239,.72);box-shadow:inset 0 1px rgba(255,255,255,.75);border:1px solid rgba(104,117,78,.2);font-weight:900}
+/* Collection and Me */
+.scroll-screen{position:absolute;inset:0;overflow:auto;padding:calc(34px + env(safe-area-inset-top)) 18px calc(98px + env(safe-area-inset-bottom));scrollbar-width:none}
+.scroll-screen::-webkit-scrollbar{display:none}
+.section-title{padding:0 4px 15px}
+.section-title h1{font-size:30px;font-weight:950}
+.section-title p{margin-top:5px;font-size:12px;font-weight:700;color:rgba(61,49,38,.6)}
+.journey-card{margin-bottom:16px;padding:11px;transform:rotate(-.3deg)}
+.journey-card:nth-child(odd){transform:rotate(.45deg)}
+.journey-top{display:flex;gap:12px;align-items:center}
+.journey-image{width:104px;height:78px;flex:0 0 auto;border-radius:14px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(66,43,20,.13),0 3px 7px rgba(58,39,20,.15);position:relative;overflow:hidden}
+.journey-image:after{content:"";position:absolute;inset:0;background:url('assets/texture-paper.png');opacity:.22;mix-blend-mode:multiply}
+.journey-copy{min-width:0;flex:1}
+.journey-copy h2{font-size:16px;line-height:1.2;font-weight:900}
+.journey-copy p{margin-top:5px;font-size:11px;line-height:1.42;color:rgba(61,49,38,.62);font-weight:650}
+.journey-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.stitch-chip{padding:4px 8px;border-radius:999px;background:rgba(255,250,238,.55);border:1px dashed rgba(91,68,36,.23);font-size:10px;font-weight:850;color:rgba(61,49,38,.64)}
+.journey-actions{display:flex;gap:8px;margin-top:10px}
+.text-button{padding:7px 10px;border-radius:11px;background:rgba(255,250,238,.65);box-shadow:inset 0 1px rgba(255,255,255,.7);font-size:11px;font-weight:900;color:var(--rust)}
+.text-button.danger{color:#8c3d2d}
+.empty-note{padding:18px;margin-bottom:16px;font-size:12px;line-height:1.5;color:rgba(61,49,38,.65)}
+.me-card{margin-bottom:14px;padding:15px 16px}
+.me-card h2{font-size:16px;font-weight:900;margin-bottom:8px}
+.me-card p,.me-card li{font-size:12px;line-height:1.55;color:rgba(61,49,38,.68);font-weight:600}
+.me-card ul{padding-left:18px;margin:8px 0 0}
+.switch-row,.me-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px dashed rgba(91,68,36,.18)}
+.switch-row:first-of-type,.me-row:first-of-type{border-top:0}
+.fake-switch{width:44px;height:26px;border-radius:999px;background:#9aa87a;box-shadow:inset 0 2px 4px rgba(49,59,31,.22);position:relative;flex:0 0 auto}
+.fake-switch:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff8e8;box-shadow:0 2px 4px rgba(48,32,17,.22)}
+.companion-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.companion-option{padding:8px 5px;border-radius:15px;background:rgba(255,250,238,.52);border:1px dashed rgba(91,68,36,.2);text-align:center}
+.companion-option img{height:70px;margin:0 auto 4px;object-fit:contain}
+.companion-option strong{font-size:11px}
+.companion-option.active{outline:2px solid var(--rust);background:rgba(255,246,225,.85)}
+.hidden-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px dashed rgba(91,68,36,.18);font-size:12px;font-weight:800;color:rgba(61,49,38,.68)}
+/* mirror navigation */
+.mirror-nav-button{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:66;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,rgba(255,250,236,.91),rgba(218,190,141,.72));box-shadow:inset 0 2px rgba(255,255,255,.82),0 9px 18px rgba(61,43,25,.28);border:1px solid rgba(104,117,78,.3);font-size:12px;font-weight:950;backdrop-filter:blur(12px);transition:transform .28s cubic-bezier(.2,1.55,.35,1)}
+.mirror-nav-button:active{transform:scale(.9) rotate(4deg)}
+.mirror-nav{position:absolute;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:67;width:142px;padding:11px;transform-origin:bottom right;transform:scale(.78) rotate(2deg);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,1.55,.35,1),opacity .18s}
+.mirror-nav.open{transform:scale(1) rotate(.4deg);opacity:1;pointer-events:auto}
+.mirror-nav button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:12px;font-size:12px;font-weight:900;color:rgba(61,49,38,.74)}
+.mirror-nav button.active{background:rgba(165,90,53,.12);color:var(--rust)}
+/* Modals */
+.modal{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(54,38,23,.22);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.modal.open{opacity:1;pointer-events:auto}
+.modal-card{width:100%;max-width:350px;padding:19px 18px 17px;transform:scale(.92) rotate(-1deg);transition:transform .32s cubic-bezier(.2,1.55,.35,1)}
+.modal.open .modal-card{transform:scale(1) rotate(-.3deg)}
+.modal-card h2{font-size:23px;font-weight:950;line-height:1.15;margin-bottom:8px}
+.modal-card p{font-size:13px;line-height:1.58;color:rgba(61,49,38,.69);font-weight:620}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
+.primary-button,.quiet-button{padding:10px 14px;border-radius:14px;font-size:13px;font-weight:950;box-shadow:inset 0 1px rgba(255,255,255,.55),0 3px 8px rgba(57,35,17,.16)}
+.primary-button{background:linear-gradient(145deg,#b76b3f,#8f4729);color:#fff5dd;text-shadow:0 1px rgba(54,25,11,.24)}
+.quiet-button{background:rgba(255,250,238,.72);color:rgba(61,49,38,.72);border:1px solid rgba(91,68,36,.15)}
+.story-mark{width:58px;height:58px;border-radius:19px;margin-bottom:12px;background:linear-gradient(145deg,#fff5dc,#d5af78);box-shadow:inset 0 1px rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center}
+.story-mark svg{width:35px;height:35px;stroke:var(--rust);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.choice-companion{display:flex;align-items:center;gap:12px;margin-top:13px;padding:10px;border-radius:17px;background:rgba(255,250,238,.55);border:1px dashed rgba(91,68,36,.2)}
+.choice-companion img{width:62px;height:78px;object-fit:contain}
+.choice-companion strong{display:block;font-size:15px}
+.choice-companion span{display:block;margin-top:4px;font-size:11px;color:rgba(61,49,38,.61);font-weight:700;line-height:1.35}
+.scene-visual{height:156px;border-radius:17px;margin:12px 0;background:linear-gradient(145deg,#b8d0cb,#e5c58e 58%,#8b955f);box-shadow:inset 0 0 0 1px rgba(75,54,30,.13);position:relative;overflow:hidden}
+.scene-visual:before{content:"";position:absolute;inset:0;background:url('assets/texture-paper.png');opacity:.25;mix-blend-mode:multiply}
+.scene-visual:after{content:"";position:absolute;left:24px;right:24px;top:35px;height:2px;border-radius:2px;background:rgba(255,248,230,.72);box-shadow:0 27px rgba(255,248,230,.4),0 54px rgba(255,248,230,.24)}
+.actor-strip{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:2px;z-index:2}
+.actor-strip img{width:54px;height:66px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(57,34,15,.24))}
+/* intro */
+#introOverlay,#companionOverlay{z-index:75}
+@keyframes companionBreath{0%,100%{transform:translateX(-50%) translateY(0) rotate(-.5deg)}50%{transform:translateX(-50%) translateY(-4px) rotate(.6deg)}}
+@keyframes routeDash{to{stroke-dashoffset:-80}}
+@media (min-width:700px){#mirror{margin-top:2dvh;height:min(96dvh,932px);border-radius:38px}.prototype-tag{bottom:12px}}
+@media (prefers-reduced-motion: reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="mirror">
+  <section id="yard" class="screen active" aria-label="庭院">
+    <img class="yard-bg" src="assets/yard.jpg" alt="">
+    <div class="yard-vignette"></div>
+    <button class="portal me" onclick="go('me')" aria-label="我的">
+      <svg viewBox="0 0 24 20"><rect x="5" y="2" width="14" height="16" rx="2"/><path d="M9 7c1.2-2 4.8-2 6 0M8.5 14c1.5-2.5 5.5-2.5 7 0"/><circle cx="12" cy="9" r="1.5"/></svg><span>我的</span>
+    </button>
+    <button class="object-label collection" onclick="go('collection')">收藏册</button>
+    <button class="object-label world" onclick="go('world')">记忆地图</button>
+    <button class="object-label home" onclick="go('home')">回巢穴</button>
+    <button class="mailbox" onclick="go('collection')" aria-label="信箱">
+      <span class="mailbox-badge">1</span><div class="mailbox-slot">明信片</div><p>有带回的东西</p>
+    </button>
+    <img id="yardCompanion" class="yard-companion" src="assets/mimo.png" alt="旅栖兽">
+    <div class="yard-note paper-card">庭院仍是粗糙雏形：物件是入口，旅程带回来的东西会慢慢落在这里。</div>
+  </section>
+
+  <section id="home" class="screen" aria-label="巢穴">
+    <img id="nestBg" class="nest-bg" src="assets/nest-mimo.jpg" alt="">
+    <div class="home-shade"></div>
+    <button class="portal" style="top:calc(28px + env(safe-area-inset-top))" onclick="go('yard')" aria-label="庭院">
+      <svg viewBox="0 0 24 20"><path d="M4 10 12 3l8 7M6 9v8h12V9"/><path d="M10 17v-5h4v5"/></svg><span>庭院</span>
+    </button>
+    <button class="portal small second" onclick="go('me')" aria-label="我的">
+      <svg viewBox="0 0 24 20"><rect x="5" y="2" width="14" height="16" rx="2"/><circle cx="12" cy="8" r="2"/><path d="M8 15c1.4-2.6 6.6-2.6 8 0"/></svg><span>我的</span>
+    </button>
+    <div class="memory-wall" onclick="go('collection')">
+      <button class="wall-card"><div class="wall-image"></div><span>第 4 段旅程</span></button>
+      <button class="wall-card"><div class="wall-image" style="background:linear-gradient(135deg,#d7a078,#91a06c)"></div><span>叶信</span></button>
+      <button class="wall-card"><div class="wall-image" style="background:linear-gradient(135deg,#9fb8bd,#d9bc83)"></div><span>纸片回忆</span></button>
+    </div>
+    <div class="souvenir-shelf paper-card" onclick="go('collection')"><div class="souvenir"></div><div class="souvenir"></div><div class="souvenir"></div></div>
+    <img id="homeCompanion" class="home-companion" src="assets/mimo.png" alt="旅栖兽">
+    <div class="home-caption paper-card">巢穴页面体验：墙面、物件、纪念物与窗边的地图都应像被手放上去，而不是冷列表。</div>
+  </section>
+
+  <section id="world" class="screen" aria-label="记忆地图">
+    <div id="mapViewport">
+      <div id="mapInner">
+        <svg id="mapArt" viewBox="0 0 760 760" aria-hidden="true">
+          <defs>
+            <filter id="paperNoise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .45 0 0 0 0 .34 0 0 0 0 .2 0 0 0 .06 0"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
+            <linearGradient id="waterGrad" x1="0" x2="1"><stop offset="0" stop-color="#a8c9c9"/><stop offset="1" stop-color="#83aeb6"/></linearGradient>
+          </defs>
+          <rect width="760" height="760" fill="#eadbb9" filter="url(#paperNoise)"/>
+          <path d="M-30 488 C110 430 155 456 260 420 S455 333 790 398 L790 458 C536 396 429 471 292 500 S93 500 -30 548Z" fill="url(#waterGrad)" opacity=".78"/>
+          <path d="M512 -30 C480 108 498 197 454 313 S404 548 448 790" fill="none" stroke="#9bc1c4" stroke-width="23" opacity=".43"/>
+          <g stroke="#cdbb99" stroke-width="8" fill="none" opacity=".72">
+            <path d="M0 132 C180 107 339 151 760 91"/><path d="M0 239 C220 209 392 252 760 204"/><path d="M0 348 C162 310 405 344 760 299"/><path d="M0 615 C242 582 434 633 760 575"/><path d="M92 0 C112 210 72 438 125 760"/><path d="M228 0 C195 202 252 420 210 760"/><path d="M356 0 C372 179 334 407 380 760"/><path d="M612 0 C580 201 644 441 598 760"/>
+          </g>
+          <g stroke="#f8efd9" stroke-width="2" fill="none" opacity=".66">
+            <path d="M0 132 C180 107 339 151 760 91"/><path d="M0 239 C220 209 392 252 760 204"/><path d="M0 348 C162 310 405 344 760 299"/><path d="M92 0 C112 210 72 438 125 760"/><path d="M228 0 C195 202 252 420 210 760"/><path d="M356 0 C372 179 334 407 380 760"/><path d="M612 0 C580 201 644 441 598 760"/>
+          </g>
+          <g fill="#c9d2a9" opacity=".56"><path d="M604 505c55-29 99-13 118 20-40 23-91 22-118-20z"/><path d="M73 78c39-26 83-14 101 11-34 26-80 19-101-11z"/><path d="M521 113c35-22 71-12 91 10-27 25-73 20-91-10z"/></g>
+          <g stroke="#b69d74" stroke-width="1" opacity=".32"><path d="M42 42h675v675H42z" fill="none"/><path d="M42 377h675M378 42v675"/></g>
+          <path id="journeyRoute" d="M286 492 C325 450 362 456 382 417 S447 371 489 392 S562 420 592 365" fill="none" stroke="#a65335" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 8" opacity=".84" style="animation:routeDash 5s linear infinite"/>
+        </svg>
+        <div class="scale-layer country" style="left:78px;top:96px">East Asia</div>
+        <div class="scale-layer country" style="left:496px;top:590px">memory field</div>
+        <div class="scale-layer region" style="left:84px;top:118px">Shanghai</div>
+        <div class="scale-layer region" style="left:486px;top:548px">Tokyo</div>
+        <div class="scale-layer city" style="left:232px;top:356px">城市记忆</div>
+        <button class="map-pin cluster" data-layer="country" style="left:142px;top:180px" onclick="zoomTo(1.05,-145,-150)"><div class="cluster-card"><div class="cluster-cover" style="background-image:url('assets/card-city.jpg')"></div><strong>上海集合</strong><span>18 个瞬间</span></div></button>
+        <button class="map-pin cluster" data-layer="country" style="left:505px;top:430px" onclick="zoomTo(1.05,-300,-230)"><div class="cluster-card"><div class="cluster-cover" style="background-image:url('assets/card-night.jpg')"></div><strong>东京集合</strong><span>11 个瞬间</span></div></button>
+        <button class="map-pin cluster" data-layer="region" style="left:146px;top:208px" onclick="zoomTo(1.55,-190,-250)"><div class="cluster-card"><div class="cluster-cover" style="background-image:url('assets/card-city.jpg')"></div><strong>徐汇</strong><span>7 个瞬间</span></div></button>
+        <button class="map-pin cluster" data-layer="region" style="left:292px;top:166px" onclick="zoomTo(1.55,-220,-190)"><div class="cluster-card"><div class="cluster-cover" style="background-image:url('assets/card-night.jpg')"></div><strong>黄浦</strong><span>5 个瞬间</span></div></button>
+        <button class="map-pin cluster" data-layer="region" style="left:492px;top:438px" onclick="zoomTo(1.55,-340,-320)"><div class="cluster-card"><div class="cluster-cover" style="background-image:url('assets/card-city.jpg')"></div><strong>世田谷</strong><span>4 个瞬间</span></div></button>
+        <button class="map-pin place" data-layer="city" style="left:272px;top:478px" onclick="openScene('河边的咖啡店','Mimo 独自去过这里。纸片只保留合成语义，不含真实照片。','solo')"><div class="place-card"><div class="paper-icon"></div><strong>先发现的地点</strong></div></button>
+        <button class="map-pin place" data-layer="city" style="left:456px;top:370px" onclick="openScene('夜路口','偶尔相遇才会留下合照；大多数旅程仍然独行。','multi')"><div class="place-card"><div class="paper-icon"></div><strong>夜路口</strong></div></button>
+        <button class="map-pin place" data-layer="place" style="left:562px;top:348px" onclick="openScene('展览街角','这里带回了一只小小的纸艺摆件。','solo')"><div class="place-card"><div class="paper-icon"></div><strong>展览街角</strong></div></button>
+        <button class="map-pin place" data-layer="place" style="left:350px;top:430px" onclick="openScene('桥下的风','路线只是合成示意：真实功能与性能不在本镜像验收范围。','solo')"><div class="place-card"><div class="paper-icon"></div><strong>桥下的风</strong></div></button>
+        <img id="routeActor" src="assets/mimo.png" alt="">
+      </div>
+    </div>
+    <div class="map-title paper-card"><h1>记忆地图</h1><p>把走过的地方收进纸里</p></div>
+    <button class="portal small" style="top:calc(28px + env(safe-area-inset-top))" onclick="go('yard')" aria-label="庭院">
+      <svg viewBox="0 0 24 20"><path d="M4 10 12 3l8 7M6 9v8h12V9"/><path d="M10 17v-5h4v5"/></svg><span>庭院</span>
+    </button>
+    <button class="portal small second" onclick="go('me')" aria-label="我的">
+      <svg viewBox="0 0 24 20"><rect x="5" y="2" width="14" height="16" rx="2"/><circle cx="12" cy="8" r="2"/><path d="M8 15c1.4-2.6 6.6-2.6 8 0"/></svg><span>我的</span>
+    </button>
+    <div id="zoomHint">双指缩放或拖动纸地图；缩合会改变记忆聚合</div>
+    <div class="control-cluster">
+      <div id="controlPanel" class="control-panel paper-card">
+        <h3>地图控制</h3>
+        <div class="control-row"><span>尺度</span><button class="control-pill" onclick="cycleScale()" id="scaleLabel">城市</button></div>
+        <div class="control-row"><span>时间</span><button class="control-pill">全部</button></div>
+        <div class="control-row"><span>轴线</span><button class="control-pill">地理</button></div>
+        <div class="control-row"><span>缩放</span><span class="zoom-buttons"><button onclick="stepZoom(-.22)">−</button><button onclick="stepZoom(.22)">＋</button></span></div>
+      </div>
+      <button id="controlToggle" class="control-toggle" onclick="toggleControls()" aria-label="地图控制"><svg viewBox="0 0 28 28"><path d="M7 8c4-4 10-4 14 0M7 20c4 4 10 4 14 0M5 14h18"/><path d="M14 4v20" opacity=".35"/></svg></button>
+    </div>
+  </section>
+
+  <section id="collection" class="screen" aria-label="收藏">
+    <div class="scroll-screen">
+      <div class="section-title"><h1>收藏册</h1><p>旅程带回来的纸片、合照与物件。</p></div>
+      <div id="journeyList"></div>
+      <div class="empty-note paper-card">合成数据说明：这里的照片只是 Memo 的纸质插画占位，不使用真实照片、真实定位或真实账本。隐藏与删除按钮仅演示交互。</div>
+    </div>
+  </section>
+
+  <section id="me" class="screen" aria-label="我的">
+    <div class="scroll-screen">
+      <div class="section-title"><h1>我的</h1><p>本地优先、可解释、可带走的记忆边界。</p></div>
+      <div class="me-card paper-card"><h2>这座世界如何保存</h2><p>Memo 的原型原则是：照片、位置和语义测量只在本机形成世界；用户能直接访问、隐藏、删除、导出。此网页只是 UI 镜像，不读取也不保存任何真实数据。</p></div>
+      <div class="me-card paper-card"><h2>记忆与隐私</h2>
+        <div class="switch-row"><div><strong>保留地点身份账本</strong><p>让地点在重启后仍被认出；默认应清楚解释。</p></div><div class="fake-switch"></div></div>
+        <div class="switch-row"><div><strong>静默照片发现</strong><p>高权重地点先出现，其余由旅栖兽慢慢发现。</p></div><div class="fake-switch"></div></div>
+      </div>
+      <div class="me-card paper-card"><h2>隐藏的内容</h2><div id="hiddenList"><p>没有被隐藏的合成纸片。</p></div></div>
+      <div class="me-card paper-card"><h2>本地导出</h2><p>正式版本应导出手记、墙面状态与旅程 artifact truth，不包含照片像素、asset id、坐标或语义向量。这里只展示交互位置。</p><div class="modal-actions" style="justify-content:flex-start"><button class="quiet-button" onclick="openSimpleModal('导出只是演示','静态网页不会生成真实记忆档案；正式验收仍以 iOS 版本为准。')">查看导出说明</button></div></div>
+      <div class="me-card paper-card"><h2>调试镜像</h2><p>切换旅栖兽只影响这个网页的视觉体验；正式版不能重选，除非稀有的长期未归重置分支。</p><div class="companion-picker" id="companionPicker"></div><div class="modal-actions" style="justify-content:flex-start"><button class="quiet-button" onclick="openResetDemo()">体验长期未归分支</button><button class="quiet-button" onclick="resetMirror()">重置镜像</button></div></div>
+    </div>
+  </section>
+
+  <button class="mirror-nav-button" onclick="toggleMirrorNav()">页面</button>
+  <div id="mirrorNav" class="mirror-nav paper-card">
+    <button data-nav="yard" onclick="go('yard')">庭院 <span>入口</span></button>
+    <button data-nav="home" onclick="go('home')">巢穴 <span>室内</span></button>
+    <button data-nav="world" onclick="go('world')">世界 <span>地图</span></button>
+    <button data-nav="collection" onclick="go('collection')">收藏 <span>纸片</span></button>
+    <button data-nav="me" onclick="go('me')">我的 <span>边界</span></button>
+  </div>
+  <div class="prototype-tag">SYNTHETIC UI MIRROR · NO REAL DATA</div>
+
+  <div id="memoryScene" class="modal" onclick="if(event.target===this)closeScene()">
+    <div class="modal-card paper-card">
+      <h2 id="sceneTitle">先发现的地点</h2><p id="sceneText"></p>
+      <div class="scene-visual"><div class="actor-strip" id="sceneActors"><img src="assets/mimo.png" alt=""></div></div>
+      <p>抽象纸片场景：真实照片不直接铺开，地点线索先作为回忆的封面出现。</p>
+      <div class="modal-actions"><button class="quiet-button" onclick="closeScene()">回到地图</button><button class="primary-button" onclick="closeScene();go('collection')">去看收藏</button></div>
+    </div>
+  </div>
+  <div id="simpleModal" class="modal" onclick="if(event.target===this)closeSimpleModal()">
+    <div class="modal-card paper-card"><h2 id="simpleTitle"></h2><p id="simpleText"></p><div class="modal-actions"><button class="primary-button" onclick="closeSimpleModal()">知道了</button></div></div>
+  </div>
+  <div id="resetModal" class="modal" onclick="if(event.target===this)closeResetDemo()">
+    <div class="modal-card paper-card"><h2>很久以后</h2><p>如果很久很久没有回来，旅栖兽可能已经把庭院交给了风。正式版本里这是稀有的用户选择，不是惩罚，也不会自动发生。</p><div class="modal-actions"><button class="quiet-button" onclick="closeResetDemo()">继续守着这里</button><button class="primary-button" onclick="closeResetDemo();resetMirror()">演示重新开始</button></div></div>
+  </div>
+  <div id="introOverlay" class="modal">
+    <div class="modal-card paper-card">
+      <div class="story-mark"><svg viewBox="0 0 36 36"><path d="M6 24c7-10 17-15 24-15-1 9-6 18-16 23"/><path d="M8 26c7-1 13-5 18-13"/><path d="M7 29c5 2 10 2 15-1"/></svg></div>
+      <h2>有人沿着旧路走来</h2>
+      <p>它没有敲门，只把一片叶子放在门口。叶脉里写着：如果你愿意，我们可以把走过的地方慢慢收进纸里。</p>
+      <div class="modal-actions"><button class="primary-button" onclick="acceptIntro()">推开门</button></div>
+    </div>
+  </div>
+  <div id="companionOverlay" class="modal">
+    <div class="modal-card paper-card">
+      <h2>一段旅程，一位同行者</h2>
+      <p>正式版本会像《动物森友会》的初遇一样随机分配；一旦接受，就不能随意更换。这个网页只演示仪式感。</p>
+      <div class="choice-companion"><img id="candidateImage" src="assets/mimo.png" alt=""><div><strong id="candidateName">Mimo</strong><span id="candidateTag">暖纸、街角、明信片</span></div></div>
+      <div class="modal-actions"><button class="quiet-button" onclick="drawCompanion()">再抽一次</button><button class="primary-button" onclick="acceptCompanion()">就是它了</button></div>
+    </div>
+  </div>
+</div>
+<script>
+const companions={
+  mimo:{name:'Mimo',img:'assets/mimo.png',nest:'assets/nest-mimo.jpg',tag:'暖纸、街角、明信片',accent:'#a55a35'},
+  lumo:{name:'Lumo',img:'assets/lumo.png',nest:'assets/nest-lumo.jpg',tag:'叶信、温室、植物标本',accent:'#71824e'},
+  sumi:{name:'Sumi',img:'assets/sumi.png',nest:'assets/nest-sumi.jpg',tag:'档案纸签、静夜、旧物',accent:'#666d88'}
+};
+const journeys=[
+ {id:'j1',title:'第 4 段旅程 · 河边咖啡店',img:'assets/card-city.jpg',body:'Mimo 独自带回一张抽象纸片。路线沿合成河弯走，纸片不暴露真实照片。',chips:['独行','纸艺摆件','artifact truth']},
+ {id:'j2',title:'第 5 段旅程 · 夜路口',img:'assets/card-night.jpg',body:'一次低频偶遇留下了二人合照。合照不是常规奖励，只是条件概率落中的结果。',chips:['偶尔合影','明信片','immutable']},
+ {id:'j3',title:'第 6 段旅程 · 展览街角',img:'assets/card-city.jpg',body:'去过像展厅的地方，所以带回适合摆在巢里的小物件。语义相关性是方向，不是 truth。',chips:['语义物件','巢内代表','可隐藏']}
+];
+let state={screen:'yard',companion:localStorage.getItem('memoMirrorCompanion')||'mimo',candidate:'mimo',zoom:1.28,pan:{x:-168,y:-110},controls:false,nav:false,hidden:JSON.parse(localStorage.getItem('memoMirrorHidden')||'[]'),deleted:JSON.parse(localStorage.getItem('memoMirrorDeleted')||'[]')};
+function $(id){return document.getElementById(id)}
+function go(name){state.screen=name;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===name));document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===name));state.nav=false;$('mirrorNav').classList.remove('open');if(name==='world')requestAnimationFrame(applyMapTransform);if(name==='collection')renderCollection();if(name==='me')renderHidden();history.replaceState(null,'','#'+name)}
+function toggleMirrorNav(){state.nav=!state.nav;$('mirrorNav').classList.toggle('open',state.nav)}
+function applyCompanion(){const c=companions[state.companion];document.documentElement.style.setProperty('--accent',c.accent);$('yardCompanion').src=c.img;$('homeCompanion').src=c.img;$('nestBg').src=c.nest;$('routeActor').src=c.img;renderCompanionPicker()}
+function renderCompanionPicker(){const wrap=$('companionPicker');wrap.innerHTML='';Object.entries(companions).forEach(([id,c])=>{const b=document.createElement('button');b.className='companion-option'+(id===state.companion?' active':'');b.innerHTML=`<img src="${c.img}" alt=""><strong>${c.name}</strong>`;b.onclick=()=>{state.companion=id;localStorage.setItem('memoMirrorCompanion',id);applyCompanion()};wrap.appendChild(b)})}
+function drawCompanion(){const keys=Object.keys(companions);state.candidate=keys[Math.floor(Math.random()*keys.length)];const c=companions[state.candidate];$('candidateImage').src=c.img;$('candidateName').textContent=c.name;$('candidateTag').textContent=c.tag}
+function acceptIntro(){$('introOverlay').classList.remove('open');drawCompanion();$('companionOverlay').classList.add('open')}
+function acceptCompanion(){state.companion=state.candidate;localStorage.setItem('memoMirrorCompanion',state.companion);localStorage.setItem('memoMirrorIntro','1');$('companionOverlay').classList.remove('open');applyCompanion()}
+function resetMirror(){localStorage.removeItem('memoMirrorIntro');localStorage.removeItem('memoMirrorCompanion');localStorage.removeItem('memoMirrorHidden');localStorage.removeItem('memoMirrorDeleted');state.hidden=[];state.deleted=[];state.companion='mimo';applyCompanion();renderCollection();renderHidden();$('introOverlay').classList.add('open')}
+function openSimpleModal(t,b){$('simpleTitle').textContent=t;$('simpleText').textContent=b;$('simpleModal').classList.add('open')}
+function closeSimpleModal(){$('simpleModal').classList.remove('open')}
+function openResetDemo(){$('resetModal').classList.add('open')}function closeResetDemo(){$('resetModal').classList.remove('open')}
+function renderCollection(){const wrap=$('journeyList');wrap.innerHTML='';journeys.filter(j=>!state.deleted.includes(j.id)&&!state.hidden.includes(j.id)).forEach(j=>{const el=document.createElement('article');el.className='journey-card paper-card';el.innerHTML=`<div class="journey-top"><div class="journey-image" style="background-image:url('${j.img}')"></div><div class="journey-copy"><h2>${j.title}</h2><p>${j.body}</p><div class="journey-meta">${j.chips.map(c=>`<span class="stitch-chip">${c}</span>`).join('')}</div></div></div><div class="journey-actions"><button class="text-button" data-act="hide">收起这张纸片</button><button class="text-button danger" data-act="delete">删除演示</button></div>`;el.querySelector('[data-act=hide]').onclick=()=>{state.hidden.push(j.id);saveLists();renderCollection();renderHidden()};el.querySelector('[data-act=delete]').onclick=()=>openSimpleModal('删除演示','正式版本会先出现系统确认，并只删除这段旅程 artifact，不删除底层地点或独立纪念物。此网页不执行真实删除。');wrap.appendChild(el)});if(!wrap.children.length){wrap.innerHTML='<div class="empty-note paper-card">可见的合成纸片都被收起了；去“我的”可以恢复。</div>'}}
+function renderHidden(){const wrap=$('hiddenList');const items=journeys.filter(j=>state.hidden.includes(j.id)&&!state.deleted.includes(j.id));if(!items.length){wrap.innerHTML='<p>没有被隐藏的合成纸片。</p>';return}wrap.innerHTML='';items.forEach(j=>{const row=document.createElement('div');row.className='hidden-item';row.innerHTML=`<span>${j.title}</span>`;const b=document.createElement('button');b.className='text-button';b.textContent='恢复';b.onclick=()=>{state.hidden=state.hidden.filter(id=>id!==j.id);saveLists();renderHidden();renderCollection()};row.appendChild(b);wrap.appendChild(row)})}
+function saveLists(){localStorage.setItem('memoMirrorHidden',JSON.stringify(state.hidden));localStorage.setItem('memoMirrorDeleted',JSON.stringify(state.deleted))}
+/* Map interaction */
+const viewport=()=> $('mapViewport'), inner=()=> $('mapInner');
+function clampZoom(z){return Math.max(.52,Math.min(2.35,z))}
+function applyMapTransform(){inner().style.transform=`translate(${state.pan.x}px,${state.pan.y}px) scale(${state.zoom})`;updateMapLayer();positionActor()}
+function zoomTo(z,x,y){state.zoom=clampZoom(z);if(typeof x==='number')state.pan={x,y};applyMapTransform()}
+function stepZoom(d){state.zoom=clampZoom(state.zoom+d);applyMapTransform()}
+function cycleScale(){const steps=[.62,.98,1.42,2.05];const labels=['国家','区域','城市','地点'];let i=steps.findIndex(v=>v>state.zoom);if(i<0)i=0;state.zoom=steps[i];$('scaleLabel').textContent=labels[i];applyMapTransform()}
+function updateMapLayer(){const z=state.zoom;let layer=z<.82?'country':z<1.25?'region':z<1.85?'city':'place';const label={country:'国家',region:'区域',city:'城市',place:'地点'}[layer];$('scaleLabel').textContent=label;document.querySelectorAll('.map-pin').forEach(p=>{const l=p.dataset.layer;let show=false;if(layer==='country')show=l==='country';if(layer==='region')show=l==='region'||l==='country';if(layer==='city')show=l==='city'||l==='region';if(layer==='place')show=l==='place'||l==='city';p.style.opacity=show?'1':'0';p.style.pointerEvents=show?'auto':'none';p.style.transform=show?'scale(1)':'scale(.72)'});document.querySelectorAll('.scale-layer').forEach(el=>{el.style.opacity=el.classList.contains(layer)?'.9':'.12'});const routeVisible=layer==='city'||layer==='place';$('journeyRoute').style.opacity=routeVisible?'.84':'0';$('routeActor').style.opacity=routeVisible?'1':'0'}
+let pointers=new Map(),pinchStart=0,zoomStart=1,panStart=null;
+function bindMap(){const vp=viewport();vp.addEventListener('pointerdown',e=>{vp.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)panStart={x:e.clientX,y:e.clientY,px:state.pan.x,py:state.pan.y,moved:false};if(pointers.size===2){const pts=[...pointers.values()];pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);zoomStart=state.zoom}});vp.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const pts=[...pointers.values()];const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(pinchStart)state.zoom=clampZoom(zoomStart*d/pinchStart);applyMapTransform()}else if(pointers.size===1&&panStart){const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;if(Math.hypot(dx,dy)>3)panStart.moved=true;state.pan.x=panStart.px+dx;state.pan.y=panStart.py+dy;applyMapTransform()}});['pointerup','pointercancel','pointerleave'].forEach(t=>vp.addEventListener(t,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=0;if(pointers.size===0)panStart=null}));vp.addEventListener('wheel',e=>{e.preventDefault();state.zoom=clampZoom(state.zoom*(e.deltaY>0?.92:1.09));applyMapTransform()},{passive:false})}
+function toggleControls(){state.controls=!state.controls;$('controlPanel').classList.toggle('open',state.controls);$('controlToggle').classList.toggle('active',state.controls)}
+function actorPathPoint(){const path=$('journeyRoute');const len=path.getTotalLength();const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const t=reduce?3800:(performance.now()%9000);return path.getPointAtLength((t/9000)*len)}
+function positionActor(){if(!$('routeActor'))return;const p=actorPathPoint();$('routeActor').style.left=p.x+'px';$('routeActor').style.top=p.y+'px'}
+setInterval(()=>{if(state.screen==='world')positionActor()},80);
+function openScene(title,text,kind){$('sceneTitle').textContent=title;$('sceneText').textContent=text;const strip=$('sceneActors');strip.innerHTML='';const ids=kind==='multi'?[state.companion,'lumo']:[state.companion];ids.forEach(id=>{const img=document.createElement('img');img.src=companions[id].img;img.alt=companions[id].name;strip.appendChild(img)});$('memoryScene').classList.add('open')}
+function closeScene(){$('memoryScene').classList.remove('open')}
+function init(){bindMap();applyCompanion();renderCollection();renderHidden();applyMapTransform();const hash=location.hash.replace('#','');if(['yard','home','world','collection','me'].includes(hash))go(hash);if(localStorage.getItem('memoMirrorIntro')!=='1'){$('introOverlay').classList.add('open')}else{drawCompanion()}}
+init();
+</script>
+</body>
+</html>
